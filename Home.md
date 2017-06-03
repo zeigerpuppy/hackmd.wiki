@@ -104,7 +104,7 @@ set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 # basic dependencies (we are on Debian Jessie)
 apt-get update
-apt-get install -y postgresql
+apt-get install -y postgresql git
 
 curl -sL https://deb.nodesource.com/setup_6.x | sudo -E bash -
 sudo apt-get install -y nodejs
@@ -123,7 +123,7 @@ vagrant-spk vm provision
 
 this will run the updates
 
-then let's messa round with our `build.sh` file
+then let's mess around with our `build.sh` file
 
 
 > NB: also disabled `sqlite` in `package.json` as it was failing to build
@@ -132,19 +132,21 @@ then let's messa round with our `build.sh` file
 #!/bin/bash
 set -euo pipefail
 ####
-
 cd /opt/app
 
-# get some info
-#npm list -g
-
 # create postgres db (user, owner and db = hackdb)
-sudo adduser hackdb --disabled-password || true
+#sudo adduser hackdb --disabled-password || true
+sudo adduser hackmd --gecos "HackMD,local,0,0" --disabled-password || true
+echo "hackmd:4145uu_hackmd" | sudo chpasswd
+echo "passwd changed"
+
 # add hackdb permission line only if it's not there:
-sudo grep -q -F 'hackdb' /etc/postgresql/*/main/pg_hba.conf || sudo bash -c 'echo "local hackdb hackdb password" >>$
+echo "set postgresql permissions"
+sudo grep -q -F 'hackdb' /etc/postgresql/*/main/pg_hba.conf || sudo bash -c 'echo "local hackdb hackdb password" >> /etc/postgresql/*/main/pg_hba.conf'
 sudo tail /etc/postgresql/*/main/pg_hba.conf
 sudo -u postgres psql -U postgres -c "create user hackdb with password 'hackdb';" || true
 sudo -u postgres psql -U postgres -c "create database hackdb with owner hackdb encoding='utf8';" || true
+echo "postgresql database created and permissions set"
 
 # build npm dependencies
 sudo npm install -g coffee-script
@@ -152,15 +154,12 @@ sudo npm install -g coffee-script
 sudo ln -s /opt/app/node_modules/coffee-script/bin/coffee node_modules/coffee-script || true
 
 # run webpack
-#sudo npm install -g webpack
-# webpack has a bug that we'll manually fix for the moment (or else we get out of mem) - https://github.com/webpack$
-#sudo sed -i "s|const extensionGlob = `**/*{${settings.extensions.join(',')}}*`|const extensionGlob = `*{${paths.ex$
-sudo npm install -g git+https://github.com/webpack/webpack
+sudo npm install -g webpack
+# webpack has a bug that we'll manually fix for the moment (or else we get out of mem) 
+# sudo npm install -g git+https://github.com/webpack/webpack
 
 # run setup
 sudo bin/setup
-
-# OK let's build for production
 sudo npm run build
 
 exit 0
